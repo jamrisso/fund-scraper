@@ -1,0 +1,14 @@
+# 忽略系統暫存檔
+.DS_Store
+
+# 忽略環境變數與金鑰 (非常重要！)
+.env
+
+# 忽略所有 Excel 檔案 (保護資料隱私)
+*.xlsx
+*.XLSX
+*.xls
+*.csv
+
+# 忽略同事給的整個 demo 資料夾 (如果你完全不想追蹤它)
+orderfulfillment_DEMO/
