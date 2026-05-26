@@ -7,9 +7,13 @@ const headerExchangeRate = document.getElementById('headerExchangeRate');
 const btnRefresh = document.getElementById('btnRefresh');
 const updateTimeEl = document.getElementById('updateTime');
 
+// UI Elements - Currency toggle (radio buttons)
+const currencyTWDRadio = document.getElementById('currencyTWD');
+const currencyUSDRadio = document.getElementById('currencyUSD');
+const currencyModeHint = document.getElementById('currencyModeHint');
+
 // UI Elements - Monthly Target
 const monthlyTargetInput = document.getElementById('monthlyTarget');
-const currencyToggle = document.getElementById('currencyToggle');
 const targetPrefix = document.getElementById('targetPrefix');
 
 // UI Elements - Achievement
@@ -149,40 +153,96 @@ function acquireLocation() {
   }
 }
 
-// 主動態計算核心
+// ── 幣別切換核心 ─────────────────────────────────────────────────────────────
+
+function isUSDMode() {
+  return currencyUSDRadio.checked;
+}
+
+function updateInvestLabels() {
+  const label = isUSDMode() ? '投資金額 (USD)' : '投資金額 (TWD)';
+  document.querySelectorAll('.invest-label').forEach(el => { el.textContent = label; });
+}
+
+// 切換幣別時自動換算各輸入框數值，_prevIsUSD 記錄上一次狀態
+let _prevIsUSD = true; // 與 HTML 初始 checked 狀態一致 (USD)
+
+function handleCurrencyModeChange() {
+  const isNowUSD = isUSDMode();
+  if (isNowUSD === _prevIsUSD) return;
+
+  const sellRate = parseFloat(rateSellInput.value) || 0;
+  if (sellRate > 0) {
+    Object.keys(fundCards).forEach(fundId => {
+      const card = fundCards[fundId];
+      const val = parseFloat(card.investInput.value) || 0;
+      if (_prevIsUSD) {
+        // USD → TWD：乘以賣出匯率
+        card.investInput.value = Math.round(val * sellRate).toString();
+      } else {
+        // TWD → USD：除以賣出匯率
+        card.investInput.value = (val / sellRate).toFixed(2);
+      }
+    });
+
+    // 同步換算月配息目標
+    const targetVal = parseFloat(monthlyTargetInput.value) || 0;
+    if (_prevIsUSD) {
+      monthlyTargetInput.value = Math.round(targetVal * sellRate).toString();
+    } else {
+      monthlyTargetInput.value = (targetVal / sellRate).toFixed(2);
+    }
+  }
+
+  _prevIsUSD = isNowUSD;
+  recalculateAll();
+}
+
+// ── 主動態計算核心 ────────────────────────────────────────────────────────────
+
 function recalculateAll() {
   const buyRate = parseFloat(rateBuyInput.value) || 0;
   const sellRate = parseFloat(rateSellInput.value) || 0;
-  const isTargetUsd = currencyToggle.checked;
+  const isUSD = isUSDMode();
 
   headerExchangeRate.textContent = `買: ${buyRate.toFixed(4)} / 賣: ${sellRate.toFixed(4)}`;
+
+  const currSymbol = isUSD ? '$' : 'NT$';
+  targetPrefix.textContent = currSymbol;
+  if (currencyModeHint) currencyModeHint.textContent = `目前幣別：${isUSD ? 'USD' : 'TWD'}`;
+  updateInvestLabels();
 
   let totalUsdPayout = 0;
   let totalTwdPayout = 0;
   let totalUsdInvest = 0;
+  let totalTwdInvest = 0;
 
   Object.keys(fundCards).forEach(fundId => {
     const card = fundCards[fundId];
     const nav = parseFloat(card.navInput.value) || 0;
-    const invest = parseFloat(card.investInput.value) || 0;
-    const dist = parseFloat(card.distInput.value);  // Finding 2: don't use || 0 yet, check null below
+    const rawInvest = parseFloat(card.investInput.value) || 0;
+    const dist = parseFloat(card.distInput.value);
     const distVal = (typeof dist === 'number' && !isNaN(dist)) ? dist : 0;
 
-    totalUsdInvest += invest;
+    // 統一轉換為 USD 進行計算
+    const usdInvest = isUSD ? rawInvest : (sellRate > 0 ? rawInvest / sellRate : 0);
+    const twdInvest = isUSD ? rawInvest * sellRate : rawInvest;
 
-    // Auto-calculate units = investment / nav (Finding 3 refactor)
-    const units = (nav > 0) ? invest / nav : 0;
+    totalUsdInvest += usdInvest;
+    totalTwdInvest += twdInvest;
+
+    // 單位數 = usdInvest / NAV
+    const units = (nav > 0) ? usdInvest / nav : 0;
     if (card.unitsDisplayEl) {
       card.unitsDisplayEl.textContent = units.toLocaleString(undefined, {
         minimumFractionDigits: 4, maximumFractionDigits: 4
       });
     }
 
-    // Payout: USD distributions converted to TWD use buyRate (bank buys your USD dividends)
     const usdPayout = units * distVal;
-    const twdPayout = units * distVal * buyRate;
+    const twdPayout = usdPayout * buyRate;
 
-    // Finding 3: per-fund annual yield = (dist / nav) * 12 * 100%  (no cross-fund denominator)
+    // 年化配息率為基金內在收益率，與幣別無關
     const annualYield = (nav > 0 && distVal >= 0) ? ((distVal / nav) * 12) * 100 : 0;
 
     totalUsdPayout += usdPayout;
@@ -190,18 +250,22 @@ function recalculateAll() {
 
     card.twdPayoutEl.textContent = `NT$ ${twdPayout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
     card.usdPayoutEl.textContent = `$ ${usdPayout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} USD`;
+
+    // 主幣別高亮
+    card.twdPayoutEl.className = 'result-val' + (isUSD ? '' : ' highlight-green');
+    card.usdPayoutEl.className = 'result-val' + (isUSD ? ' highlight-green' : '');
+
     card.yieldEl.textContent = `${annualYield.toFixed(2)}%`;
   });
 
-  // Update portfolio summary (read-only auto-sum fields, Finding 5 resolved by design)
+  // 投資總額摘要（永遠同時顯示 USD 與 TWD）
   usdInvestmentInput.value = totalUsdInvest.toFixed(2);
-  twdInvestmentInput.value = (totalUsdInvest * sellRate).toFixed(0);
+  twdInvestmentInput.value = Math.round(totalTwdInvest).toString();
 
-  // Achievement: total payout vs target in current display currency
+  // 達成狀況：以目前選定幣別比對目標
   const target = parseFloat(monthlyTargetInput.value) || 0;
-  const totalPayout = isTargetUsd ? totalUsdPayout : totalTwdPayout;
-  const currSymbol = isTargetUsd ? '$' : 'NT$';
-  const currSuffix = isTargetUsd ? ' USD' : '';
+  const totalPayout = isUSD ? totalUsdPayout : totalTwdPayout;
+  const currSuffix = isUSD ? ' USD' : '';
 
   totalMonthlyPayoutEl.textContent = `${currSymbol} ${totalPayout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currSuffix}`;
 
@@ -218,15 +282,13 @@ function recalculateAll() {
     if (achievementBarFillEl) achievementBarFillEl.style.width = '0%';
   }
 
-  // Target estimation in right panel
-  // Finding 4: TWD target → USD uses sellRate (buying USD from bank costs sellRate TWD each)
-  const targetUsd = isTargetUsd ? target : (sellRate > 0 ? target / sellRate : 0);
+  // 需準備資金估算：TWD目標先換USD，USD目標直接用
+  const targetUsd = isUSD ? target : (sellRate > 0 ? target / sellRate : 0);
 
   Object.keys(fundCards).forEach(fundId => {
     const card = fundCards[fundId];
     const nav = parseFloat(card.navInput.value) || 0;
     const distRaw = parseFloat(card.distInput.value);
-    // Finding 2: typeof check so dist=0 is treated as valid, not skipped
     const dist = (typeof distRaw === 'number' && !isNaN(distRaw)) ? distRaw : null;
 
     if (dist !== null && dist > 0 && nav > 0) {
@@ -237,16 +299,23 @@ function recalculateAll() {
       card.reqTwdEl.textContent = `NT$ ${reqTwd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       card.reqUsdEl.textContent = `$ ${reqUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
       card.reqUnitsEl.textContent = reqUnits.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+
+      // 主幣別高亮
+      card.reqTwdEl.className = 'metric-val' + (isUSD ? '' : ' text-glow');
+      card.reqUsdEl.className = 'metric-val' + (isUSD ? ' text-glow' : '');
     } else {
       const msg = nav <= 0 ? '待更新淨值' : '計算錯誤';
       card.reqTwdEl.textContent = msg;
       card.reqUsdEl.textContent = msg;
       card.reqUnitsEl.textContent = '0.0000';
+      card.reqTwdEl.className = 'metric-val';
+      card.reqUsdEl.className = 'metric-val';
     }
   });
 }
 
-// API 資料串接
+// ── API 資料串接 ───────────────────────────────────────────────────────────────
+
 async function syncLiveData() {
   btnRefresh.disabled = true;
   btnRefresh.textContent = '正在同步資料...';
@@ -256,7 +325,7 @@ async function syncLiveData() {
     if (!response.ok) throw new Error('API 回應異常');
     const data = await response.json();
 
-    // 1. 更新匯率 (Finding 6: rates can now be null on scrape failure)
+    // 1. 更新匯率（賣出為申購換美金用，買入為配息換台幣用）
     if (data.rates) {
       if (data.rates.usd_spot_buy != null) {
         rateBuyInput.value = data.rates.usd_spot_buy.toFixed(4);
@@ -269,25 +338,22 @@ async function syncLiveData() {
       }
     }
 
-    // 2. 更新基金最新淨值 (Finding 1: nav can be null; Finding 2: dist=0 is valid)
+    // 2. 更新基金最新淨值與配息金額（後端已優先使用 Anue 抓取值）
     if (data.funds && Array.isArray(data.funds)) {
       data.funds.forEach(fund => {
         const card = fundCards[fund.id];
         if (!card) return;
 
-        // Finding 1: null nav → leave field empty so user sees data is missing
         if (fund.nav !== null && fund.nav !== undefined) {
           card.navInput.value = fund.nav.toFixed(4);
         } else {
           card.navInput.value = '';
         }
 
-        // Finding 2: typeof check, not falsy check — dist=0 must still be written
-        if (typeof fund.default_distribution === 'number') {
-          card.distInput.value = fund.default_distribution.toFixed(4);
+        if (typeof fund.distribution === 'number') {
+          card.distInput.value = fund.distribution.toFixed(4);
         }
 
-        // NAV date display
         if (card.navDateEl) {
           card.navDateEl.textContent = fund.nav_date || '--';
         }
@@ -300,7 +366,6 @@ async function syncLiveData() {
     recalculateAll();
   } catch (error) {
     console.error('Sync error:', error);
-    // Bonus: corrected filename in alert message
     alert('無法從後端 API 同步即時資料，將使用本機預設值。請確認 main.py 已正常運行。');
     updateTimeEl.textContent = new Date().toLocaleString() + ' (使用預設值)';
     recalculateAll();
@@ -310,12 +375,12 @@ async function syncLiveData() {
   }
 }
 
-// 事件監聽：匯率與目標
+// ── 事件監聽 ──────────────────────────────────────────────────────────────────
+
 [rateBuyInput, rateSellInput, monthlyTargetInput].forEach(el => {
   el.addEventListener('input', recalculateAll);
 });
 
-// 事件監聽：各基金卡片輸入 (investInput triggers unit recalc via recalculateAll)
 Object.keys(fundCards).forEach(fundId => {
   const card = fundCards[fundId];
   [card.navInput, card.investInput, card.distInput].forEach(input => {
@@ -323,16 +388,17 @@ Object.keys(fundCards).forEach(fundId => {
   });
 });
 
-// 幣別切換：更新前綴文字並重新計算
-currencyToggle.addEventListener('change', () => {
-  targetPrefix.textContent = currencyToggle.checked ? '$' : 'NT$';
-  recalculateAll();
+// 幣別切換（radio 按鈕）
+[currencyTWDRadio, currencyUSDRadio].forEach(radio => {
+  radio.addEventListener('change', handleCurrencyModeChange);
 });
 
 btnRefresh.addEventListener('click', syncLiveData);
 
-// 頁面初始化
+// ── 頁面初始化 ────────────────────────────────────────────────────────────────
+
 function init() {
+  _prevIsUSD = isUSDMode(); // 與 HTML 初始 checked 狀態同步
   fetchWeather();
   acquireLocation();
   syncLiveData();
