@@ -9,6 +9,7 @@
 *.XLSX
 *.xls
 *.csv
+*.pyc
 
 # 忽略同事給的整個 demo 資料夾 (如果你完全不想追蹤它)
 orderfulfillment_DEMO/
