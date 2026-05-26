@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>智富理財 | 基金月配息試算面板</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-bg"></div>
+    <div class="overlay"></div>
+
+    <div class="container">
+      <!-- 頂部資訊列 Header -->
+      <header class="dashboard-header">
+        <div class="logo-area">
+          <h1>智富理財 <span>Fund Wealth Dashboard</span></h1>
+        </div>
+        <div class="header-stats">
+          <!-- 匯率看板 -->
+          <div class="stat-badge exchange-badge">
+            <span class="badge-label">美金即期匯率</span>
+            <span class="badge-value" id="headerExchangeRate">買: -- / 賣: --</span>
+          </div>
+          <!-- 台北即時天氣小工具 -->
+          <div class="stat-badge weather-badge" id="weatherWidget">
+            <div class="mini-weather-icon" id="weatherIcon"></div>
+            <div class="weather-info">
+              <span class="temp-val" id="temperature">--°C</span>
+              <span class="loc-val" id="location">正在取得定位...</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 主要試算區域 Main Grid -->
+      <main class="dashboard-grid">
+
+        <!-- 左欄：資產設定與現況配置 -->
+        <section class="grid-col left-panel">
+          <div class="panel-header">
+            <h2>資產設定與配置 <span>Asset Settings</span></h2>
+            <button class="btn btn-secondary" id="btnRefresh" title="重新抓取最新數據">同步最新數據</button>
+          </div>
+
+          <!-- 基本參數卡片 -->
+          <div class="dashboard-card settings-card">
+            <div class="card-title">基本參數設定 <span class="input-tag-hint">*紅框為可編輯欄位</span></div>
+            <div class="settings-form-grid">
+              <div class="input-group">
+                <label for="usdInvestment">美金投資總額 (自動加總)</label>
+                <div class="input-wrapper">
+                  <span class="prefix">$</span>
+                  <input type="number" id="usdInvestment" value="28576" step="100" readonly />
+                  <span class="suffix">USD</span>
+                </div>
+              </div>
+              <div class="input-group">
+                <label for="twdInvestment">台幣換算總額 (自動加總)</label>
+                <div class="input-wrapper">
+                  <span class="prefix">$</span>
+                  <input type="number" id="twdInvestment" value="902245" step="1000" readonly />
+                  <span class="suffix">TWD</span>
+                </div>
+              </div>
+              <div class="input-group highlight-input">
+                <label for="rateBuy">即期買入匯率 (配息換台幣用)</label>
+                <div class="input-wrapper">
+                  <input type="number" id="rateBuy" value="31.57" step="0.01" />
+                </div>
+              </div>
+              <div class="input-group highlight-input">
+                <label for="rateSell">即期賣出匯率 (申購換美金用)</label>
+                <div class="input-wrapper">
+                  <input type="number" id="rateSell" value="31.72" step="0.01" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 基金標的清單 -->
+          <div class="funds-list-container">
+            <h3>基金配置明細 <span>Fund Details</span></h3>
+
+            <!-- 基金 1: 安聯收益成長 -->
+            <div class="dashboard-card fund-card" data-fund-id="B20,073">
+              <div class="fund-card-header">
+                <h4>安聯收益成長基金-AM穩定月收類股(美元)</h4>
+                <span class="fund-id-badge">B20,073</span>
+              </div>
+              <div class="fund-card-grid">
+                <div class="input-group highlight-input">
+                  <label>最新淨值 (NAV)</label>
+                  <input type="number" class="fund-nav" value="8.6507" step="0.0001" />
+                  <span class="nav-date-tag" id="allianzAmNavDate">--</span>
+                </div>
+                <div class="input-group highlight-input">
+                  <label>投資金額 (USD)</label>
+                  <input type="number" class="fund-investment" value="12976" step="100" />
+                </div>
+                <div class="input-group highlight-input">
+                  <label>單單位配息金</label>
+                  <input type="number" class="fund-distribution" value="0.0550" step="0.0001" />
+                </div>
+              </div>
+              <div class="fund-derived-row">
+                <span class="derived-label">持有單位數 (自動計算)</span>
+                <span class="derived-val" id="allianzAmUnits">--</span>
+              </div>
+              <div class="fund-card-results">
+                <div class="result-item">
+                  <span class="result-label">台幣配息小計</span>
+                  <span class="result-val highlight-green" id="allianzAmTwdPayout">--</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">美金配息小計</span>
+                  <span class="result-val" id="allianzAmUsdPayout">--</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">預估配息率 (年化)</span>
+                  <span class="result-val" id="allianzAmYield">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 基金 2: 貝萊德世界科技 -->
+            <div class="dashboard-card fund-card" data-fund-id="B090460">
+              <div class="fund-card-header">
+                <h4>貝萊德世界科技基金 A10美元(總報酬穩定配息)</h4>
+                <span class="fund-id-badge">B090460</span>
+              </div>
+              <div class="fund-card-grid">
+                <div class="input-group highlight-input">
+                  <label>最新淨值 (NAV)</label>
+                  <input type="number" class="fund-nav" value="20.6000" step="0.0001" />
+                  <span class="nav-date-tag" id="blackrockNavDate">--</span>
+                </div>
+                <div class="input-group highlight-input">
+                  <label>投資金額 (USD)</label>
+                  <input type="number" class="fund-investment" value="7800" step="100" />
+                </div>
+                <div class="input-group highlight-input">
+                  <label>單單位配息金</label>
+                  <input type="number" class="fund-distribution" value="0.1470" step="0.0001" />
+                </div>
+              </div>
+              <div class="fund-derived-row">
+                <span class="derived-label">持有單位數 (自動計算)</span>
+                <span class="derived-val" id="blackrockUnits">--</span>
+              </div>
+              <div class="fund-card-results">
+                <div class="result-item">
+                  <span class="result-label">台幣配息小計</span>
+                  <span class="result-val highlight-green" id="blackrockTwdPayout">--</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">美金配息小計</span>
+                  <span class="result-val" id="blackrockUsdPayout">--</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">預估配息率 (年化)</span>
+                  <span class="result-val" id="blackrockYield">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 基金 3: 安聯AI收益成長 -->
+            <div class="dashboard-card fund-card" data-fund-id="A36138">
+              <div class="fund-card-header">
+                <h4>安聯AI收益成長多重資產基金-B類型(月配息)-美元</h4>
+                <span class="fund-id-badge">A36138</span>
+              </div>
+              <div class="fund-card-grid">
+                <div class="input-group highlight-input">
+                  <label>最新淨值 (NAV)</label>
+                  <input type="number" class="fund-nav" value="12.9800" step="0.0001" />
+                  <span class="nav-date-tag" id="allianzAiNavDate">--</span>
+                </div>
+                <div class="input-group highlight-input">
+                  <label>投資金額 (USD)</label>
+                  <input type="number" class="fund-investment" value="7800" step="100" />
+                </div>
+                <div class="input-group highlight-input">
+                  <label>單單位配息金</label>
+                  <input type="number" class="fund-distribution" value="0.0880" step="0.0001" />
+                </div>
+              </div>
+              <div class="fund-derived-row">
+                <span class="derived-label">持有單位數 (自動計算)</span>
+                <span class="derived-val" id="allianzAiUnits">--</span>
+              </div>
+              <div class="fund-card-results">
+                <div class="result-item">
+                  <span class="result-label">台幣配息小計</span>
+                  <span class="result-val highlight-green" id="allianzAiTwdPayout">--</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">美金配息小計</span>
+                  <span class="result-val" id="allianzAiUsdPayout">--</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">預估配息率 (年化)</span>
+                  <span class="result-val" id="allianzAiYield">--</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 右欄：配息目標推算 -->
+        <section class="grid-col right-panel">
+          <div class="panel-header">
+            <h2>配息目標試算 <span>Target Estimation</span></h2>
+          </div>
+
+          <!-- 目標設定卡片 -->
+          <div class="dashboard-card target-card">
+            <div class="card-title">設定每月配息目標</div>
+            <div class="target-input-area">
+              <div class="input-group highlight-input">
+                <label for="monthlyTarget">期望每月配息金額</label>
+                <div class="input-wrapper large-input">
+                  <span class="prefix" id="targetPrefix">NT$</span>
+                  <input type="number" id="monthlyTarget" value="1600" step="100" />
+                </div>
+              </div>
+              <div class="toggle-group">
+                <span class="toggle-label">目標幣別</span>
+                <div class="toggle-switch">
+                  <input type="checkbox" id="currencyToggle" />
+                  <label for="currencyToggle">
+                    <span class="toggle-twd">TWD</span>
+                    <span class="toggle-usd">USD</span>
+                    <span class="toggle-button"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 目標達成狀況 -->
+          <div class="dashboard-card achievement-card">
+            <div class="card-title">本月配息達成狀況</div>
+            <div class="achievement-content">
+              <div class="achievement-row">
+                <div class="achievement-item">
+                  <span class="achievement-label">每月總配息</span>
+                  <span class="achievement-payout" id="totalMonthlyPayout">--</span>
+                </div>
+                <div class="achievement-item">
+                  <span class="achievement-label">目標達成率</span>
+                  <span class="achievement-rate" id="achievementRate">--</span>
+                </div>
+              </div>
+              <div class="achievement-bar-wrap">
+                <div class="achievement-bar-bg">
+                  <div class="achievement-bar-fill" id="achievementBarFill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 目標推算結果 -->
+          <div class="estimation-container">
+            <h3>需準備資金估算 <span>Capital Required</span></h3>
+
+            <!-- 安聯AM 估算結果 -->
+            <div class="dashboard-card estimation-card">
+              <div class="est-card-header">
+                <h5>安聯收益成長基金-AM穩定月收類股(美元)</h5>
+              </div>
+              <div class="est-metrics">
+                <div class="metric-box">
+                  <span class="metric-label">需準備台幣</span>
+                  <span class="metric-val text-glow" id="allianzAmReqTwd">--</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">需準備美金</span>
+                  <span class="metric-val" id="allianzAmReqUsd">--</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">需申購單位數</span>
+                  <span class="metric-val" id="allianzAmReqUnits">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 貝萊德A10 估算結果 -->
+            <div class="dashboard-card estimation-card">
+              <div class="est-card-header">
+                <h5>貝萊德世界科技基金 A10美元(總報酬穩定配息)</h5>
+              </div>
+              <div class="est-metrics">
+                <div class="metric-box">
+                  <span class="metric-label">需準備台幣</span>
+                  <span class="metric-val text-glow" id="blackrockReqTwd">--</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">需準備美金</span>
+                  <span class="metric-val" id="blackrockReqUsd">--</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">需申購單位數</span>
+                  <span class="metric-val" id="blackrockReqUnits">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 安聯AI 估算結果 -->
+            <div class="dashboard-card estimation-card">
+              <div class="est-card-header">
+                <h5>安聯AI收益成長多重資產基金-B類型(月配息)-美元</h5>
+              </div>
+              <div class="est-metrics">
+                <div class="metric-box">
+                  <span class="metric-label">需準備台幣</span>
+                  <span class="metric-val text-glow" id="allianzAiReqTwd">--</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">需準備美金</span>
+                  <span class="metric-val" id="allianzAiReqUsd">--</span>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">需申購單位數</span>
+                  <span class="metric-val" id="allianzAiReqUnits">--</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 說明 -->
+          <div class="dashboard-card info-card">
+            <h4>💡 試算公式說明</h4>
+            <ul>
+              <li><strong>持有單位數</strong> = 投資金額 (USD) ÷ 最新淨值 (NAV)</li>
+              <li><strong>配息小計 (TWD)</strong> = 單位數 × 單單位配息金 × 即期買入匯率</li>
+              <li><strong>配息小計 (USD)</strong> = 單位數 × 單單位配息金</li>
+              <li><strong>預估配息率 (年化)</strong> = (單單位配息金 ÷ 最新淨值) × 12 × 100%</li>
+              <li><strong>目標推算</strong>：依期望月配金額反推需申購單位數，再乘上淨值 × 即期賣出匯率估算所需台幣。</li>
+            </ul>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="dashboard-footer">
+        <p>資料抓取來源：鉅亨網基金概況與台灣銀行牌告匯率 | 最後同步時間：<span id="updateTime">--</span></p>
+      </footer>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
