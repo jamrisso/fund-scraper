@@ -78,6 +78,16 @@
                   <input type="number" id="rateSell" value="31.72" step="0.01" />
                 </div>
               </div>
+              <!-- 全域幣別切換器 -->
+              <div class="input-group currency-selector-group">
+                <label>幣別切換 / Currency Mode</label>
+                <div class="currency-chip-selector">
+                  <input type="radio" name="globalCurrency" id="currencyTWD" value="TWD" />
+                  <label for="currencyTWD" class="currency-chip">NT$ 台幣 TWD</label>
+                  <input type="radio" name="globalCurrency" id="currencyUSD" value="USD" checked />
+                  <label for="currencyUSD" class="currency-chip">$ 美元 USD</label>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -98,7 +108,7 @@
                   <span class="nav-date-tag" id="allianzAmNavDate">--</span>
                 </div>
                 <div class="input-group highlight-input">
-                  <label>投資金額 (USD)</label>
+                  <label class="invest-label">投資金額 (USD)</label>
                   <input type="number" class="fund-investment" value="12976" step="100" />
                 </div>
                 <div class="input-group highlight-input">
@@ -139,7 +149,7 @@
                   <span class="nav-date-tag" id="blackrockNavDate">--</span>
                 </div>
                 <div class="input-group highlight-input">
-                  <label>投資金額 (USD)</label>
+                  <label class="invest-label">投資金額 (USD)</label>
                   <input type="number" class="fund-investment" value="7800" step="100" />
                 </div>
                 <div class="input-group highlight-input">
@@ -180,7 +190,7 @@
                   <span class="nav-date-tag" id="allianzAiNavDate">--</span>
                 </div>
                 <div class="input-group highlight-input">
-                  <label>投資金額 (USD)</label>
+                  <label class="invest-label">投資金額 (USD)</label>
                   <input type="number" class="fund-investment" value="7800" step="100" />
                 </div>
                 <div class="input-group highlight-input">
@@ -219,24 +229,13 @@
 
           <!-- 目標設定卡片 -->
           <div class="dashboard-card target-card">
-            <div class="card-title">設定每月配息目標</div>
+            <div class="card-title">設定每月配息目標 <span class="currency-mode-hint" id="currencyModeHint">目前幣別：USD</span></div>
             <div class="target-input-area">
               <div class="input-group highlight-input">
                 <label for="monthlyTarget">期望每月配息金額</label>
                 <div class="input-wrapper large-input">
-                  <span class="prefix" id="targetPrefix">NT$</span>
+                  <span class="prefix" id="targetPrefix">$</span>
                   <input type="number" id="monthlyTarget" value="1600" step="100" />
-                </div>
-              </div>
-              <div class="toggle-group">
-                <span class="toggle-label">目標幣別</span>
-                <div class="toggle-switch">
-                  <input type="checkbox" id="currencyToggle" />
-                  <label for="currencyToggle">
-                    <span class="toggle-twd">TWD</span>
-                    <span class="toggle-usd">USD</span>
-                    <span class="toggle-button"></span>
-                  </label>
                 </div>
               </div>
             </div>
@@ -337,11 +336,12 @@
           <div class="dashboard-card info-card">
             <h4>💡 試算公式說明</h4>
             <ul>
-              <li><strong>持有單位數</strong> = 投資金額 (USD) ÷ 最新淨值 (NAV)</li>
-              <li><strong>配息小計 (TWD)</strong> = 單位數 × 單單位配息金 × 即期買入匯率</li>
-              <li><strong>配息小計 (USD)</strong> = 單位數 × 單單位配息金</li>
-              <li><strong>預估配息率 (年化)</strong> = (單單位配息金 ÷ 最新淨值) × 12 × 100%</li>
-              <li><strong>目標推算</strong>：依期望月配金額反推需申購單位數，再乘上淨值 × 即期賣出匯率估算所需台幣。</li>
+              <li><strong>持有單位數</strong> = (投資金額 ÷ 賣出匯率) ÷ 淨值 (TWD模式) / 投資金額 ÷ 淨值 (USD模式)</li>
+              <li><strong>配息小計 (TWD)</strong> = 單位數 × 配息金 × 即期買入匯率</li>
+              <li><strong>配息小計 (USD)</strong> = 單位數 × 配息金</li>
+              <li><strong>年化配息率</strong> = (配息金 ÷ 淨值) × 12 × 100%</li>
+              <li><strong>目標推算</strong>：反推需申購單位數 = 月目標(USD) ÷ 配息金；需準備資金 = 單位數 × 淨值 × 賣出匯率。</li>
+              <li><strong>幣別切換</strong>：左欄「幣別切換」同步控制投資輸入幣別、配息顯示、目標比對、資金估算。</li>
             </ul>
           </div>
         </section>

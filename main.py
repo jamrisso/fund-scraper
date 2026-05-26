@@ -62,9 +62,18 @@ _DATE_PATTERNS = [
     re.compile(r'"updateDate"\s*:\s*"?(\d{4}[-/]\d{2}[-/]\d{2})"?'),
 ]
 
+# Anue embeds fund data as JSON in the page source.
+# These patterns target "歷史配息 - 配息金額" (USD per unit); sanity range 0.001–10 filters noise.
+_DIST_PATTERNS = [
+    re.compile(r'"dividendAmt"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
+    re.compile(r'"dividendAmount"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
+    re.compile(r'"distribution"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
+    re.compile(r'"dividend_amount"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
+]
+
 
 def _extract_nav_and_date(html: str, fund_id: str):
-    """Search for nav and date within 800 chars of the fund ID to avoid cross-fund contamination (Finding 7)."""
+    """Search for nav and date within 800 chars of the fund ID to avoid cross-fund contamination."""
     idx = html.find('"' + fund_id + '"')
     if idx < 0:
         return None, None
@@ -80,20 +89,36 @@ def _extract_nav_and_date(html: str, fund_id: str):
     return nav, nav_date
 
 
+def _extract_latest_distribution(html: str):
+    """Extract the most recent USD distribution per unit from Anue's embedded JSON.
+    Returns None if not found; caller falls back to hardcoded default."""
+    for pat in _DIST_PATTERNS:
+        m = pat.search(html)
+        if m:
+            val = float(m.group(1))
+            if 0.001 <= val <= 10:
+                return val
+    return None
+
+
 def fetch_fund_data():
-    """Fetch NAV and nav_date for each fund. Returns error=True + nav=None when scraping fails (Finding 1)."""
+    """Fetch NAV, nav_date, and latest distribution for each fund."""
     result = []
     for fund in FUND_LIST:
         try:
             resp = requests.get(fund["url"], headers=HEADERS, timeout=20)
             resp.raise_for_status()
             nav, nav_date = _extract_nav_and_date(resp.text, fund["id"])
+            scraped_dist = _extract_latest_distribution(resp.text)
+            distribution = scraped_dist if scraped_dist is not None else fund["default_distribution"]
+            if scraped_dist is None:
+                logging.warning("基金 %s 配息金額抓取失敗，使用預設值 %.4f", fund["id"], distribution)
             result.append({
                 "name": fund["name"],
                 "id": fund["id"],
                 "nav": nav,
                 "nav_date": nav_date,
-                "default_distribution": fund["default_distribution"],
+                "distribution": distribution,
                 "error": nav is None,
             })
         except Exception as e:
@@ -103,7 +128,7 @@ def fetch_fund_data():
                 "id": fund["id"],
                 "nav": None,
                 "nav_date": None,
-                "default_distribution": fund["default_distribution"],
+                "distribution": fund["default_distribution"],
                 "error": True,
             })
     return result
