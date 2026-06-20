@@ -1,6 +1,7 @@
 import os
 import re
 import logging
+from urllib.parse import quote
 from flask import Flask, jsonify, send_from_directory, abort
 from flask_cors import CORS
 import requests
@@ -62,14 +63,9 @@ _DATE_PATTERNS = [
     re.compile(r'"updateDate"\s*:\s*"?(\d{4}[-/]\d{2}[-/]\d{2})"?'),
 ]
 
-# Anue embeds fund data as JSON in the page source.
-# These patterns target "歷史配息 - 配息金額" (USD per unit); sanity range 0.001–10 filters noise.
-_DIST_PATTERNS = [
-    re.compile(r'"dividendAmt"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
-    re.compile(r'"dividendAmount"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
-    re.compile(r'"distribution"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
-    re.compile(r'"dividend_amount"\s*:\s*"?([0-9]+\.[0-9]+)"?'),
-]
+# The detail page loads 歷史配息 (dividend history) client-side, so the amounts are
+# NOT in the page HTML — they come from this separate JSON API.
+_DIVIDEND_API = "https://fund.api.cnyes.com/fund/api/v1/funds/{fund_id}/dividend"
 
 
 def _extract_nav_and_date(html: str, fund_id: str):
@@ -89,16 +85,26 @@ def _extract_nav_and_date(html: str, fund_id: str):
     return nav, nav_date
 
 
-def _extract_latest_distribution(html: str):
-    """Extract the most recent USD distribution per unit from Anue's embedded JSON.
-    Returns None if not found; caller falls back to hardcoded default."""
-    for pat in _DIST_PATTERNS:
-        m = pat.search(html)
-        if m:
-            val = float(m.group(1))
-            if 0.001 <= val <= 10:
-                return val
-    return None
+def _fetch_latest_distribution(fund_id: str):
+    """Fetch the most recent USD distribution per unit from Anue's dividend API.
+    Returns None on failure; caller falls back to the hardcoded default.
+    Sanity range 0.001–10 filters out bad values."""
+    try:
+        url = _DIVIDEND_API.format(fund_id=quote(fund_id, safe=""))
+        resp = requests.get(url, headers=HEADERS, timeout=20)
+        resp.raise_for_status()
+        rows = resp.json().get("items", {}).get("data", [])
+        if not rows:
+            return None
+        # Pick the row with the most recent ex-dividend date (don't rely on API order).
+        latest = max(rows, key=lambda r: r.get("excludingDate") or 0)
+        val = float(latest["totalDistribution"])
+        if 0.001 <= val <= 10:
+            return val
+        return None
+    except Exception as e:
+        logging.warning("基金 %s 配息 API 抓取失敗: %s", fund_id, e)
+        return None
 
 
 def fetch_fund_data():
@@ -109,7 +115,7 @@ def fetch_fund_data():
             resp = requests.get(fund["url"], headers=HEADERS, timeout=20)
             resp.raise_for_status()
             nav, nav_date = _extract_nav_and_date(resp.text, fund["id"])
-            scraped_dist = _extract_latest_distribution(resp.text)
+            scraped_dist = _fetch_latest_distribution(fund["id"])
             distribution = scraped_dist if scraped_dist is not None else fund["default_distribution"]
             if scraped_dist is None:
                 logging.warning("基金 %s 配息金額抓取失敗，使用預設值 %.4f", fund["id"], distribution)
