@@ -105,6 +105,20 @@ body {
   color: #c7d2fe;
 }
 
+.version-badge .badge-label {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.1em;
+  margin-bottom: 0.15rem;
+}
+
+.version-badge .badge-value {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #86efac;
+  font-variant-numeric: tabular-nums;
+}
+
 /* 天氣小工具 */
 .weather-badge {
   flex-direction: row !important;

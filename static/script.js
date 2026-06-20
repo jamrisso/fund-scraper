@@ -6,6 +6,10 @@ const rateSellInput = document.getElementById('rateSell');
 const headerExchangeRate = document.getElementById('headerExchangeRate');
 const btnRefresh = document.getElementById('btnRefresh');
 const updateTimeEl = document.getElementById('updateTime');
+const appVersionEl = document.getElementById('appVersion');
+
+// 前端靜態檔版本（與 main.py 的 APP_VERSION 各自獨立，用來確認部署）
+const FRONTEND_VERSION = '1.1.0';
 
 // UI Elements - Currency toggle (radio buttons)
 const currencyTWDRadio = document.getElementById('currencyTWD');
@@ -325,6 +329,12 @@ async function syncLiveData() {
     if (!response.ok) throw new Error('API 回應異常');
     const data = await response.json();
 
+    // 0. 顯示後端版本（確認 Cloud Run 部署的 main.py 版本）
+    if (appVersionEl) {
+      const backend = data.version || '未知';
+      appVersionEl.textContent = `前端 v${FRONTEND_VERSION} · 後端 v${backend}`;
+    }
+
     // 1. 更新匯率（賣出為申購換美金用，買入為配息換台幣用）
     if (data.rates) {
       if (data.rates.usd_spot_buy != null) {
@@ -399,6 +409,7 @@ btnRefresh.addEventListener('click', syncLiveData);
 
 function init() {
   _prevIsUSD = isUSDMode(); // 與 HTML 初始 checked 狀態同步
+  if (appVersionEl) appVersionEl.textContent = `前端 v${FRONTEND_VERSION} · 後端 --`;
   fetchWeather();
   acquireLocation();
   syncLiveData();

@@ -9,6 +9,9 @@ from bs4 import BeautifulSoup
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 
+# Bump this when deploying so the frontend can confirm which build is live.
+APP_VERSION = "1.1.0"
+
 app = Flask(__name__)
 
 _allowed_origins = os.environ.get("ALLOWED_ORIGINS", "*").split(",")
@@ -168,7 +171,7 @@ def get_data():
     try:
         data = fetch_fund_data()
         rates = fetch_usd_rates()
-        return jsonify({"rates": rates, "funds": data})
+        return jsonify({"version": APP_VERSION, "rates": rates, "funds": data})
     except Exception as e:
         logging.error("API error: %s", e)  # Finding 10: log details internally
         return jsonify({"error": "資料同步失敗，請稍後再試"}), 500  # Finding 10: generic message to client
